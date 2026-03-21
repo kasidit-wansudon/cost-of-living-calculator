@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cost of Living Calculator — Bangkok vs Mexico City</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root, [data-theme="light"] {
+  --color-bg: #f7f6f2; --color-surface: #f9f8f5; --color-surface-2: #fbfbf9;
+  --color-surface-offset: #f3f0ec; --color-surface-dynamic: #e6e4df;
+  --color-divider: #dcd9d5; --color-border: #d4d1ca;
+  --color-text: #28251d; --color-text-muted: #7a7974; --color-text-faint: #bab9b4;
+  --color-primary: #01696f; --color-primary-highlight: #cedcd8;
+  --color-bkk: #01696f; --color-cdmx: #964219;
+  --color-success: #437a22; --color-warning: #964219;
+  --shadow-sm: 0 1px 2px oklch(0.2 0.01 80 / 0.06);
+  --shadow-md: 0 4px 12px oklch(0.2 0.01 80 / 0.08);
+  --radius-sm: 0.375rem; --radius-md: 0.5rem; --radius-lg: 0.75rem;
+  --radius-xl: 1rem; --radius-full: 9999px;
+  --text-xs: clamp(0.75rem, 0.7rem + 0.25vw, 0.875rem);
+  --text-sm: clamp(0.875rem, 0.8rem + 0.35vw, 1rem);
+  --text-base: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  --text-lg: clamp(1.125rem, 1rem + 0.75vw, 1.5rem);
+  --text-xl: clamp(1.5rem, 1.2rem + 1.25vw, 2.25rem);
+  --space-1:.25rem;--space-2:.5rem;--space-3:.75rem;--space-4:1rem;
+  --space-5:1.25rem;--space-6:1.5rem;--space-8:2rem;--space-10:2.5rem;
+  --space-12:3rem;--space-16:4rem;
+  --font-body:'Inter',sans-serif; --font-display:'Instrument Serif',Georgia,serif;
+  --transition:180ms cubic-bezier(0.16,1,0.3,1);
+}
+[data-theme="dark"] {
+  --color-bg:#171614;--color-surface:#1c1b19;--color-surface-2:#201f1d;
+  --color-surface-offset:#1d1c1a;--color-surface-dynamic:#2d2c2a;
+  --color-divider:#262523;--color-border:#393836;
+  --color-text:#cdccca;--color-text-muted:#797876;--color-text-faint:#5a5957;
+  --color-primary:#4f98a3;--color-primary-highlight:#313b3b;
+  --color-bkk:#4f98a3;--color-cdmx:#bb653b;
+  --color-success:#6daa45;--color-warning:#bb653b;
+  --shadow-sm:0 1px 2px oklch(0 0 0/.2);--shadow-md:0 4px 12px oklch(0 0 0/.3);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-font-smoothing:antialiased;scroll-behavior:smooth}
+body{font-family:var(--font-body);font-size:var(--text-base);color:var(--color-text);background:var(--color-bg);min-height:100dvh;line-height:1.6;transition:background var(--transition),color var(--transition)}
+button{cursor:pointer;background:none;border:none;font:inherit;color:inherit}
+h1,h2,h3,h4{line-height:1.15;text-wrap:balance}
+::selection{background:oklch(from var(--color-primary) l c h / 0.25)}
+:focus-visible{outline:2px solid var(--color-primary);outline-offset:3px;border-radius:var(--radius-sm)}
+.wrap{max-width:1100px;margin-inline:auto;padding:var(--space-6) var(--space-4)}
+/* HEADER */
+.hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-8);padding-bottom:var(--space-6);border-bottom:1px solid var(--color-divider);flex-wrap:wrap;gap:var(--space-3)}
+.logo{display:flex;align-items:center;gap:var(--space-3)}
+.logo-text h1{font-family:var(--font-display);font-size:var(--text-lg);font-weight:400}
+.logo-text small{font-size:var(--text-xs);color:var(--color-text-muted);display:block}
+.hdr-right{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap}
+.cur-toggle{display:flex;background:var(--color-surface-offset);border:1px solid var(--color-border);border-radius:var(--radius-full);padding:3px;gap:2px}
+.cur-btn{padding:var(--space-1) var(--space-3);border-radius:var(--radius-full);font-size:var(--text-xs);font-weight:600;color:var(--color-text-muted);transition:all var(--transition)}
+.cur-btn.active{background:var(--color-surface-2);color:var(--color-text);box-shadow:var(--shadow-sm)}
+.theme-btn{width:36px;height:36px;border-radius:var(--radius-full);background:var(--color-surface);border:1px solid var(--color-border);display:grid;place-items:center;transition:background var(--transition)}
+.theme-btn:hover{background:var(--color-surface-dynamic)}
+/* SUMMARY CARDS */
+.sum-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:var(--space-4);margin-bottom:var(--space-8)}
+.sum-card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:var(--space-5) var(--space-6);box-shadow:var(--shadow-sm)}
+.sum-card.bkk{border-top:3px solid var(--color-bkk)}.sum-card.cdmx{border-top:3px solid var(--color-cdmx)}.sum-card.diff{border-top:3px solid var(--color-primary)}
+.card-city{display:flex;align-items:center;gap:var(--space-2);font-size:var(--text-xs);color:var(--color-text-muted);margin-bottom:var(--space-3)}
+.dot{width:8px;height:8px;border-radius:var(--radius-full);flex-shrink:0}
+.dot.bkk{background:var(--color-bkk)}.dot.cdmx{background:var(--color-cdmx)}
+.card-lbl{font-size:var(--text-xs);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--color-text-muted);margin-bottom:var(--space-2)}
+.card-amt{font-family:var(--font-display);font-size:var(--text-xl);font-weight:400;color:var(--color-text);line-height:1;margin-bottom:var(--space-1);font-variant-numeric:tabular-nums}
+.card-sub{font-size:var(--text-xs);color:var(--color-text-muted);font-variant-numeric:tabular-nums}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:var(--radius-full);font-size:11px;font-weight:600;margin-top:var(--space-3)}
+.chip.pos{background:color-mix(in oklch,var(--color-success) 12%,var(--color-surface));color:var(--color-success)}
+.chip.neg{background:color-mix(in oklch,var(--color-warning) 12%,var(--color-surface));color:var(--color-warning)}
+.chip.neu{background:var(--color-surface-offset);color:var(--color-text-muted)}
+.card-diff-lbl{font-size:var(--text-sm);font-weight:600;margin-top:var(--space-2)}
+.card-diff-lbl.pos{color:var(--color-success)}.card-diff-lbl.neg{color:var(--color-warning)}
+/* MAIN GRID */
+.main-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-6);margin-bottom:var(--space-6)}
+/* PANEL */
+.panel{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:var(--space-6);box-shadow:var(--shadow-sm)}
+.panel-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-6)}
+.panel-title{font-size:var(--text-base);font-weight:600}.panel-sub{font-size:var(--text-xs);color:var(--color-text-muted);margin-top:2px}
+.reset-btn{font-size:var(--text-xs);color:var(--color-text-muted);padding:var(--space-1) var(--space-3);border:1px solid var(--color-border);border-radius:var(--radius-full);transition:all var(--transition)}
+.reset-btn:hover{background:var(--color-surface-dynamic);color:var(--color-text)}
+/* SLIDER SECTIONS */
+.sl-sec{margin-bottom:var(--space-8)}.sl-sec:last-child{margin-bottom:0}
+.sl-sec-lbl{font-size:var(--text-xs);font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--color-text-faint);margin-bottom:var(--space-4);padding-bottom:var(--space-2);border-bottom:1px solid var(--color-divider)}
+.sl-item{margin-bottom:var(--space-5)}.sl-item:last-child{margin-bottom:0}
+.sl-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-2)}
+.sl-lbl{font-size:var(--text-sm);color:var(--color-text);display:flex;align-items:center;gap:var(--space-2)}
+.inp-grp{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.inp-city-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--color-text-faint)}
+.city-inp{width:80px;padding:var(--space-1) var(--space-2);background:var(--color-surface-offset);border:1px solid var(--color-border);border-radius:var(--radius-sm);font-size:var(--text-xs);text-align:right;font-variant-numeric:tabular-nums;color:var(--color-text);transition:border-color var(--transition),background var(--transition)}
+.city-inp:focus{outline:none;background:var(--color-surface-2)}
+.city-inp.bkk:focus{border-color:var(--color-bkk)}.city-inp.cdmx:focus{border-color:var(--color-cdmx)}
+.sl-wrap{display:flex;flex-direction:column;gap:var(--space-2)}
+.sl-tr{display:flex;align-items:center;gap:var(--space-2)}
+.tr-lbl{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;width:42px;text-align:right;flex-shrink:0}
+.tr-lbl.bkk{color:var(--color-bkk)}.tr-lbl.cdmx{color:var(--color-cdmx)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:var(--radius-full);outline:none;cursor:pointer;flex:1}
+input[type=range].bkk{background:linear-gradient(to right,var(--color-bkk) 0%,var(--color-bkk) var(--pct,50%),var(--color-surface-dynamic) var(--pct,50%),var(--color-surface-dynamic) 100%)}
+input[type=range].cdmx{background:linear-gradient(to right,var(--color-cdmx) 0%,var(--color-cdmx) var(--pct,50%),var(--color-surface-dynamic) var(--pct,50%),var(--color-surface-dynamic) 100%)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:var(--color-surface-2);border:2px solid currentColor;box-shadow:var(--shadow-sm);transition:transform var(--transition)}
+input[type=range].bkk::-webkit-slider-thumb{color:var(--color-bkk)}
+input[type=range].cdmx::-webkit-slider-thumb{color:var(--color-cdmx)}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2)}
+/* INCOME */
+.inc-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-4)}
+.inc-card{background:var(--color-surface-offset);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:var(--space-4)}
+.inc-lbl{font-size:var(--text-xs);font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--color-text-muted);margin-bottom:var(--space-3);display:flex;align-items:center;gap:var(--space-2)}
+.inc-wrap{position:relative;display:flex;align-items:center}
+.inc-sym{position:absolute;left:var(--space-3);font-size:var(--text-sm);font-weight:600;color:var(--color-text-muted);pointer-events:none}
+.inc-inp{width:100%;padding:var(--space-3) var(--space-3) var(--space-3) var(--space-8);background:var(--color-surface-2);border:1px solid var(--color-border);border-radius:var(--radius-md);font-size:var(--text-base);font-weight:600;font-variant-numeric:tabular-nums;color:var(--color-text);transition:border-color var(--transition)}
+.inc-inp:focus{outline:none}.inc-inp.bkk:focus{border-color:var(--color-bkk)}.inc-inp.cdmx:focus{border-color:var(--color-cdmx)}
+/* CHART */
+.chart-panel{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:var(--space-6);box-shadow:var(--shadow-sm);display:flex;flex-direction:column}
+.chart-tabs{display:flex;gap:var(--space-2);margin-bottom:var(--space-5);flex-wrap:wrap}
+.c-tab{padding:var(--space-2) var(--space-4);font-size:var(--text-xs);font-weight:600;border-radius:var(--radius-full);border:1px solid var(--color-border);color:var(--color-text-muted);transition:all var(--transition);background:transparent}
+.c-tab.active{background:var(--color-primary);border-color:var(--color-primary);color:white}
+.c-tab:hover:not(.active){background:var(--color-surface-dynamic);color:var(--color-text)}
+.chart-wrap{flex:1;min-height:280px;position:relative}
+/* BREAKDOWN */
+.brk-panel{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:var(--space-6);box-shadow:var(--shadow-sm);margin-bottom:var(--space-6)}
+.brk-tbl{width:100%;border-collapse:collapse}
+.brk-tbl th{font-size:var(--text-xs);font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--color-text-muted);padding:var(--space-2) var(--space-3);text-align:right;border-bottom:1px solid var(--color-divider)}
+.brk-tbl th:first-child{text-align:left}
+.brk-tbl td{padding:var(--space-3);font-size:var(--text-sm);border-bottom:1px solid var(--color-divider);font-variant-numeric:tabular-nums;vertical-align:middle}
+.brk-tbl td:first-child{color:var(--color-text)}.brk-tbl td:not(:first-child){text-align:right;color:var(--color-text-muted)}
+.brk-tbl tr:last-child td{border-bottom:none}
+.brk-tbl tr.tot td{font-weight:700;color:var(--color-text);border-top:2px solid var(--color-divider);border-bottom:none;padding-top:var(--space-4)}
+.bkk-col{color:var(--color-bkk)!important;font-weight:600}.cdmx-col{color:var(--color-cdmx)!important;font-weight:600}
+.cbadge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:var(--radius-full);font-size:11px;font-weight:600;background:color-mix(in oklch,var(--color-success) 12%,var(--color-surface));color:var(--color-success)}
+.row-bars{display:flex;flex-direction:column;gap:3px;align-items:flex-end}
+.rbar{display:flex;align-items:center;height:5px;background:var(--color-surface-dynamic);border-radius:var(--radius-full);overflow:hidden;width:70px}
+.rbar-fill{height:100%;border-radius:var(--radius-full);transition:width 400ms cubic-bezier(0.16,1,0.3,1)}
+.rbar-fill.bkk{background:var(--color-bkk)}.rbar-fill.cdmx{background:var(--color-cdmx)}
+/* INSIGHTS */
+.ins-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-4);margin-bottom:var(--space-6)}
+.ins-card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:var(--space-4) var(--space-5);box-shadow:var(--shadow-sm)}
+.ins-ttl{font-size:var(--text-xs);font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--color-text-muted);margin-bottom:var(--space-2)}
+.ins-val{font-size:var(--text-lg);font-weight:700;font-variant-numeric:tabular-nums;color:var(--color-text)}
+.ins-sub{font-size:var(--text-xs);color:var(--color-text-muted);margin-top:var(--space-1)}
+/* FOOTER */
+footer{text-align:center;padding-top:var(--space-6);border-top:1px solid var(--color-divider);font-size:var(--text-xs);color:var(--color-text-faint)}
+/* RESPONSIVE */
+@media(max-width:768px){.sum-grid{grid-template-columns:1fr}.main-grid{grid-template-columns:1fr}.ins-grid{grid-template-columns:1fr 1fr}.inc-grid{grid-template-columns:1fr}.hdr{gap:var(--space-3)}.card-amt{font-size:var(--text-lg)}}
+@media(max-width:480px){.ins-grid{grid-template-columns:1fr}.row-bars{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hdr">
+  <div class="logo">
+    <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-label="Logo">
+      <rect width="36" height="36" rx="8" fill="var(--color-primary)" opacity="0.12"/>
+      <circle cx="12" cy="18" r="7" fill="var(--color-bkk)" opacity="0.85"/>
+      <circle cx="24" cy="18" r="7" fill="var(--color-cdmx)" opacity="0.85"/>
+    </svg>
+    <div class="logo-text"><h1>Cost of Living Calculator</h1><small>กรุงเทพฯ vs เม็กซิโกซิตี้ · 2026</small></div>
+  </div>
+  <div class="hdr-right">
+    <div class="cur-toggle">
+      <button class="cur-btn active" id="btn-thb" onclick="setCur('THB')">฿ THB</button>
+      <button class="cur-btn" id="btn-mxn" onclick="setCur('MXN')">$ MXN</button>
+      <button class="cur-btn" id="btn-usd" onclick="setCur('USD')">$ USD</button>
+    </div>
+    <button class="theme-btn" data-theme-toggle aria-label="Toggle theme">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="sum-grid">
+  <div class="sum-card bkk">
+    <div class="card-city"><span class="dot bkk"></span>กรุงเทพฯ (BKK)</div>
+    <div class="card-lbl">ค่าใช้จ่ายรวม/เดือน</div>
+    <div class="card-amt" id="tot-bkk">฿0</div>
+    <div class="card-sub" id="tot-bkk-sub">—</div>
+    <div class="chip neu" id="chip-bkk">—</div>
+  </div>
+  <div class="sum-card cdmx">
+    <div class="card-city"><span class="dot cdmx"></span>เม็กซิโกซิตี้ (CDMX)</div>
+    <div class="card-lbl">ค่าใช้จ่ายรวม/เดือน</div>
+    <div class="card-amt" id="tot-cdmx">฿0</div>
+    <div class="card-sub" id="tot-cdmx-sub">—</div>
+    <div class="chip neu" id="chip-cdmx">—</div>
+  </div>
+  <div class="sum-card diff">
+    <div class="card-lbl">ส่วนต่างค่าครองชีพ</div>
+    <div class="card-amt" id="diff-amt">—</div>
+    <div class="card-sub" id="diff-city">—</div>
+    <div class="card-diff-lbl pos" id="diff-pct">—</div>
+  </div>
+</div>
+
+<div class="main-grid">
+  <div class="panel">
+    <div class="panel-hdr">
+      <div><div class="panel-title">ปรับค่าใช้จ่าย</div><div class="panel-sub">ลาก slider หรือพิมพ์ตัวเลขได้เลย</div></div>
+      <button class="reset-btn" onclick="resetAll()">↺ รีเซ็ต</button>
+    </div>
+    <!-- RENT -->
+    <div class="sl-sec">
+      <div class="sl-sec-lbl">🏠 ที่พัก</div>
+      <div class="sl-item">
+        <div class="sl-row"><span class="sl-lbl">🛏 ค่าเช่า (1 ห้องนอน ในเมือง)</span></div>
+        <div class="sl-row">
+          <div class="inp-grp"><span class="inp-city-lbl" style="color:var(--color-bkk)">BKK ฿</span><input type="number" class="city-inp bkk" id="in-rent-bkk" min="5000" max="80000" step="500" value="21800" oninput="fromInput('rent','bkk',this.value)"></div>
+          <div class="inp-grp"><span class="inp-city-lbl" style="color:var(--color-cdmx)">CDMX ฿</span><input type="number" class="city-inp cdmx" id="in-rent-cdmx" min="5000" max="80000" step="500" value="35200" oninput="fromInput('rent','cdmx',this.value)"></div>
+        </div>
+        <div class="sl-wrap">
+          <div class="sl-tr"><span class="tr-lbl bkk">BKK</span><input type="range" class="bkk" id="sl-rent-bkk" min="5000" max="80000" step="500" value="21800" oninput="fromSlider('rent','bkk',this.value)"></div>
+          <div class="sl-tr"><span class="tr-lbl cdmx">CDMX</span><input type="range" class="cdmx" id="sl-rent-cdmx" min="5000" max="80000" step="500" value="35200" oninput="fromSlider('rent','cdmx',this.value)"></div>
+        </div>
+      </div>
+      <div class="sl-item">
+        <div class="sl-row"><span class="sl-lbl">💡 สาธารณูปโภค</span></div>
+        <div class="sl-row">
+          <div class="inp-grp"><span class="inp-city-lbl" style="color:var(--color-bkk)">BKK ฿</span><input type="number" class="city-inp bkk" id="in-utils-bkk" min="500" max="10000" step="100" value="2300" oninput="fromInput('utils','bkk',this.value)"></div>
+          <div class="inp-grp"><span class="inp-city-lbl" style="color:var(--color-cdmx)">CDMX ฿</span><input type="number" class="city-inp cdmx" id="in-utils-cdmx" min="500" max="10000" step="100" value="2800" oninput="fromInput('utils','cdmx',this.value)"></div>
+        </div>
+        <div class="sl-wrap">
+          <div class="sl-tr"><span class="tr-lbl bkk">BKK</span><input type="range" class="bkk" id="sl-utils-bkk" min="500" max="10000" step="100" value="2300" oninput="fromSlider('utils','bkk',this.value)"></div>
+          <div class="sl-tr"><span class="tr-lbl cdmx">CDMX</span><input type="range" class="cdmx" id="sl-utils-cdmx" min="500" max="10000" step="100" value="2800" oninput="fromSlider('utils','cdmx',this.value)"></div>
+        </div>
+      </div>
+    </div>
+    <!-- FOOD -->
+    <div class="sl-sec">
+      <div class="sl-sec-lbl">🍽 อาหาร</div>
+      <div class="sl-item">
+        <div class="sl-row"><span class="sl-lbl">🥡 อาหารรวม (ร้าน + ซื้อกินเอง)</span></div>
+        <div class="sl-row">
+          <div class="inp-grp"><span class="inp-city-lbl" style="color:var(--color-bkk)">BKK ฿</span><input type="number" class="city-inp bkk" id="in-food-bkk" min="2000" max="40000" step="500" value="10300" oninput="fromInput('food','bkk',this.value)"></div>
+          <div class="inp-grp"><span class="inp-city-lbl" style="color:var(--color-cdmx)">CDMX ฿</span><input type="number" class="city-inp cdmx" id="in-food-cdmx" min="2000" max="40000" step="500" value="14800" oninput="fromInput('food','cdmx',this.value)"></div>
+        </div>
+        <div class="sl-wrap">
+          <div class="sl-tr"><span class="tr-lbl bkk">BKK</span><input type="range" class="bkk" id="sl-food-bkk" min="2000" max="40000" step="500" value="10300" oninput="fromSlider('food','bkk',this.value)"></div>
+          <div class="sl-tr"><span class="tr-lbl cdmx">CDMX</span><input type="range" class="cdmx" id="sl-food-cdmx" min="2000" max="40000" step="500" value="14800" oninput="fromSlider('food','cdmx',this.value)"></div>
+        </div>
+      </div>
+    </div>
+    <!-- TRANSPORT -->
+    <div class="sl-sec">
+      <div class="sl-sec-lbl">🚇 คมนาคม</div>
+      <div class="sl-item">
+        <div class="sl-row"><span class="sl-lbl">🚌 ขนส่งสาธารณะ/เดือน</span></div>
+        <div class="sl-row">
+          <div class="inp-grp"><span class="inp-city-lbl" style="color:var(--color-bkk)">BKK ฿</span><input type="number" class="city-inp bkk" id="in-transit-bkk" min="500" max="10000" step="100" value="2700" oninput="fromInput('transit','bkk',this.value)"></div>
+          <div class="inp-grp"><span class="inp-city-lbl" style="color:var(--color-cdmx)">CDMX ฿</span><input type="number" class="city-inp cdmx" id="in-transit-cdmx" min="500" max="10000" step="100" value="3200" oninput="fromInput('transit','cdmx',this.value)"></div>
+        </div>
+        <div class="sl-wrap">
+          <div class="sl-tr"><span class="tr-lbl bkk">BKK</span><input type="range" class="bkk" id="sl-transit-bkk" min="500" max="10000" step="100" value="2700" oninput="fromSlider('transit','bkk',this.value)"></div>
+          <div class="sl-tr"><span class="tr-lbl cdmx">CDMX</span><input type="range" class="cdmx" id="sl-transit-cdmx" min="500" max="10000" step="100" value="3200" oninput="fromSlider('transit','cdmx',this.value)"></div>
+        </div>
+      </div>
+    </div>
+    <!-- LIFESTYLE -->
+    <div class="sl-sec">
+      <div class="sl-sec-lbl">🎭 ไลฟ์สไตล์</div>
+      <div class="sl-item">
+        <div class="sl-row"><span class="sl-lbl">📱 อินเทอร์เน็ต + มือถือ</span></div>
+        <div class="sl-row">
+          <div class="inp-grp"><span class="inp-city-lbl" style="color:var(--color-bkk)">BKK ฿</span><input type="number" class="city-inp bkk" id="in-net-bkk" min="200" max="3000" step="50" value="665" oninput="fromInput('net','bkk',this.value)"></div>
+          <div class="inp-grp"><span class="inp-city-lbl" style="color:var(--color-cdmx)">CDMX ฿</span><input type="number" class="city-inp cdmx" id="in-net-cdmx" min="200" max="3000" step="50" value="1160" oninput="fromInput('net','cdmx',this.value)"></div>
+        </div>
+        <div class="sl-wrap">
+          <div class="sl-tr"><span class="tr-lbl bkk">BKK</span><input type="range" class="bkk" id="sl-net-bkk" min="200" max="3000" step="50" value="665" oninput="fromSlider('net','bkk',this.value)"></div>
+          <div class="sl-tr"><span class="tr-lbl cdmx">CDMX</span><input type="range" class="cdmx" id="sl-net-cdmx" min="200" max="3000" step="50" value="1160" oninput="fromSlider('net','cdmx',this.value)"></div>
+        </div>
+      </div>
+      <div class="sl-item">
+        <div class="sl-row"><span class="sl-lbl">🎬 บันเทิง + ออกกำลังกาย</span></div>
+        <div class="sl-row">
+          <div class="inp-grp"><span class="inp-city-lbl" style="color:var(--color-bkk)">BKK ฿</span><input type="number" class="city-inp bkk" id="in-fun-bkk" min="0" max="20000" step="500" value="5000" oninput="fromInput('fun','bkk',this.value)"></div>
+          <div class="inp-grp"><span class="inp-city-lbl" style="color:var(--color-cdmx)">CDMX ฿</span><input type="number" class="city-inp cdmx" id="in-fun-cdmx" min="0" max="20000" step="500" value="7000" oninput="fromInput('fun','cdmx',this.value)"></div>
+        </div>
+        <div class="sl-wrap">
+          <div class="sl-tr"><span class="tr-lbl bkk">BKK</span><input type="range" class="bkk" id="sl-fun-bkk" min="0" max="20000" step="500" value="5000" oninput="fromSlider('fun','bkk',this.value)"></div>
+          <div class="sl-tr"><span class="tr-lbl cdmx">CDMX</span><input type="range" class="cdmx" id="sl-fun-cdmx" min="0" max="20000" step="500" value="7000" oninput="fromSlider('fun','cdmx',this.value)"></div>
+        </div>
+      </div>
+    </div>
+    <!-- INCOME -->
+    <div class="sl-sec">
+      <div class="sl-sec-lbl">💰 รายได้สุทธิ/เดือน (หลังหักภาษี)</div>
+      <div class="inc-grid">
+        <div class="inc-card">
+          <div class="inc-lbl"><span class="dot bkk"></span>กรุงเทพฯ</div>
+          <div class="inc-wrap"><span class="inc-sym">฿</span><input type="number" class="inc-inp bkk" id="inc-bkk" value="50000" min="0" max="500000" step="1000" oninput="calc()"></div>
+        </div>
+        <div class="inc-card">
+          <div class="inc-lbl"><span class="dot cdmx"></span>เม็กซิโกซิตี้</div>
+          <div class="inc-wrap"><span class="inc-sym">฿</span><input type="number" class="inc-inp cdmx" id="inc-cdmx" value="70000" min="0" max="500000" step="1000" oninput="calc()"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-panel">
+    <div class="panel-hdr">
+      <div><div class="panel-title">วิเคราะห์ค่าใช้จ่าย</div><div class="panel-sub">เปรียบเทียบรายหมวด</div></div>
+    </div>
+    <div class="chart-tabs">
+      <button class="c-tab active" onclick="swChart('bar',this)">แท่ง</button>
+      <button class="c-tab" onclick="swChart('radar',this)">Radar</button>
+      <button class="c-tab" onclick="swChart('d-bkk',this)">สัดส่วน BKK</button>
+      <button class="c-tab" onclick="swChart('d-cdmx',this)">สัดส่วน CDMX</button>
+    </div>
+    <div class="chart-wrap"><canvas id="chart"></canvas></div>
+  </div>
+</div>
+
+<div class="brk-panel">
+  <div class="panel-hdr"><div class="panel-title">ตารางเปรียบเทียบรายหมวด</div></div>
+  <table class="brk-tbl">
+    <thead><tr>
+      <th>หมวดหมู่</th>
+      <th style="color:var(--color-bkk)">กรุงเทพฯ</th>
+      <th style="color:var(--color-cdmx)">เม็กซิโกซิตี้</th>
+      <th>ถูกกว่า</th>
+      <th>สัดส่วน</th>
+    </tr></thead>
+    <tbody id="brk-body"></tbody>
+    <tfoot><tr class="tot">
+      <td>รวมทั้งหมด</td>
+      <td class="bkk-col" id="tbl-bkk">—</td>
+      <td class="cdmx-col" id="tbl-cdmx">—</td>
+      <td id="tbl-winner">—</td>
+      <td></td>
+    </tr></tfoot>
+  </table>
+</div>
+
+<div class="ins-grid">
+  <div class="ins-card">
+    <div class="ins-ttl">💵 เงินเหลือ/เดือน BKK</div>
+    <div class="ins-val" id="sur-bkk">—</div>
+    <div class="ins-sub" id="sur-bkk-pct">จากรายได้ที่กำหนด</div>
+  </div>
+  <div class="ins-card">
+    <div class="ins-ttl">💵 เงินเหลือ/เดือน CDMX</div>
+    <div class="ins-val" id="sur-cdmx">—</div>
+    <div class="ins-sub" id="sur-cdmx-pct">จากรายได้ที่กำหนด</div>
+  </div>
+  <div class="ins-card">
+    <div class="ins-ttl">📅 ประหยัดต่อปี (BKK vs CDMX)</div>
+    <div class="ins-val" id="ann-diff">—</div>
+    <div class="ins-sub">ถ้าย้ายจาก CDMX → BKK</div>
+  </div>
+</div>
+
+<footer>ข้อมูลอ้างอิงจาก Numbeo & Expatistan · มี.ค. 2026 · 1 USD = 35.2 ฿ / 20.1 MXN</footer>
+</div>
+
+<script>
+const FX={THB:35.2,MXN:20.1};
+let cur='THB';
+const DEFS={rent:{bkk:21800,cdmx:35200},utils:{bkk:2300,cdmx:2800},food:{bkk:10300,cdmx:14800},transit:{bkk:2700,cdmx:3200},net:{bkk:665,cdmx:1160},fun:{bkk:5000,cdmx:7000}};
+const LABELS={'rent':'🏠 ค่าเช่า','utils':'💡 สาธารณูปโภค','food':'🍽 อาหาร','transit':'🚇 คมนาคม','net':'📱 อินเทอร์เน็ต','fun':'🎬 บันเทิง'};
+let V=JSON.parse(JSON.stringify(DEFS));
+let chartType='bar',ci=null;
+
+function conv(thb){if(cur==='THB')return thb;if(cur==='USD')return thb/FX.THB;return thb/FX.THB*FX.MXN}
+function sym(){return cur==='THB'?'฿':'$'}
+function sfx(){return cur==='THB'?'':' '+cur}
+function fmt(v,d=0){const n=conv(v);return sym()+n.toLocaleString('th-TH',{minimumFractionDigits:d,maximumFractionDigits:d})}
+function getTotal(c){return Object.values(V).reduce((s,x)=>s+(x[c]||0),0)}
+
+function fillSlider(el){const mn=+el.min,mx=+el.max,v=+el.value;el.style.setProperty('--pct',((v-mn)/(mx-mn)*100).toFixed(1)+'%')}
+function initSliders(){document.querySelectorAll('input[type=range]').forEach(fillSlider)}
+function fromSlider(cat,city,v){V[cat][city]=+v;document.getElementById(`in-${cat}-${city}`).value=v;fillSlider(document.getElementById(`sl-${cat}-${city}`));calc()}
+function fromInput(cat,city,v){const sl=document.getElementById(`sl-${cat}-${city}`);const c=Math.min(Math.max(+v||0,+sl.min),+sl.max);V[cat][city]=c;sl.value=c;fillSlider(sl);calc()}
+
+function calc(){
+  const tb=getTotal('bkk'),tc=getTotal('cdmx');
+  const ib=+(document.getElementById('inc-bkk').value)||0,ic=+(document.getElementById('inc-cdmx').value)||0;
+  const sb=ib-tb,sc=ic-tc;
+  const dif=Math.abs(tc-tb),cheap=tb<tc?'BKK':'CDMX',pct=((dif/Math.max(tb,tc))*100).toFixed(1);
+
+  document.getElementById('tot-bkk').textContent=fmt(tb);
+  document.getElementById('tot-bkk-sub').textContent=`≈ $${(tb/FX.THB).toFixed(0)} USD`;
+  document.getElementById('tot-cdmx').textContent=fmt(tc);
+  document.getElementById('tot-cdmx-sub').textContent=`≈ $${(tc/FX.THB).toFixed(0)} USD`;
+  document.getElementById('diff-amt').textContent=fmt(dif);
+  document.getElementById('diff-city').textContent=cheap==='BKK'?'กรุงเทพฯ ถูกกว่า':'เม็กซิโกซิตี้ ถูกกว่า';
+  document.getElementById('diff-pct').textContent=`~${pct}% ต่ำกว่า`;
+
+  const bc=document.getElementById('chip-bkk'),cc=document.getElementById('chip-cdmx');
+  bc.textContent=`เหลือ ${fmt(sb)}/เดือน`;bc.className='chip '+(sb>=0?'pos':'neg');
+  cc.textContent=`เหลือ ${fmt(sc)}/เดือน`;cc.className='chip '+(sc>=0?'pos':'neg');
+
+  // Breakdown
+  const tbody=document.getElementById('brk-body');tbody.innerHTML='';
+  Object.keys(V).forEach(k=>{
+    const b=V[k].bkk,c=V[k].cdmx,mx=Math.max(b,c),ch=b<=c?'BKK':'CDMX';
+    tbody.innerHTML+=`<tr><td>${LABELS[k]}</td><td class="bkk-col">${fmt(b)}</td><td class="cdmx-col">${fmt(c)}</td><td><span class="cbadge">▼ ${ch}</span></td><td><div class="row-bars"><div class="rbar"><div class="rbar-fill bkk" style="width:${(b/mx*100).toFixed(1)}%"></div></div><div class="rbar"><div class="rbar-fill cdmx" style="width:${(c/mx*100).toFixed(1)}%"></div></div></div></td></tr>`;
+  });
+  document.getElementById('tbl-bkk').textContent=fmt(tb);
+  document.getElementById('tbl-cdmx').textContent=fmt(tc);
+  document.getElementById('tbl-winner').innerHTML=`<span class="cbadge">▼ ${cheap}</span>`;
+
+  // Insights
+  const sv=document.getElementById('sur-bkk');sv.textContent=fmt(sb);sv.style.color=sb>=0?'var(--color-success)':'var(--color-warning)';
+  document.getElementById('sur-bkk-pct').textContent=ib>0?`${((sb/ib)*100).toFixed(1)}% ของรายได้`:'—';
+  const sc2=document.getElementById('sur-cdmx');sc2.textContent=fmt(sc);sc2.style.color=sc>=0?'var(--color-success)':'var(--color-warning)';
+  document.getElementById('sur-cdmx-pct').textContent=ic>0?`${((sc/ic)*100).toFixed(1)}% ของรายได้`:'—';
+  const annDif=(sb-sc)*12;const ad=document.getElementById('ann-diff');ad.textContent=fmt(annDif);ad.style.color=annDif>=0?'var(--color-success)':'var(--color-warning)';
+
+  updateChart();
+}
+
+function gcol(){const dk=document.documentElement.getAttribute('data-theme')==='dark';return{bkk:dk?'#4f98a3':'#01696f',cdmx:dk?'#bb653b':'#964219',grid:dk?'rgba(255,255,255,0.07)':'rgba(0,0,0,0.06)',txt:dk?'#797876':'#7a7974'}}
+
+function buildChart(t){
+  const c=gcol(),lbs=Object.values(LABELS);
+  const bd=Object.keys(V).map(k=>Math.round(conv(V[k].bkk)));
+  const cd=Object.keys(V).map(k=>Math.round(conv(V[k].cdmx)));
+  if(t==='bar')return{type:'bar',data:{labels:lbs,datasets:[{label:'กรุงเทพฯ',data:bd,backgroundColor:c.bkk+'cc',borderColor:c.bkk,borderWidth:1.5,borderRadius:4},{label:'เม็กซิโกซิตี้',data:cd,backgroundColor:c.cdmx+'cc',borderColor:c.cdmx,borderWidth:1.5,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:c.txt,font:{family:'Inter',size:12}}},tooltip:{callbacks:{label:ctx=>` ${ctx.dataset.label}: ${sym()}${ctx.raw.toLocaleString()}${sfx()}`}}},scales:{x:{ticks:{color:c.txt,font:{size:11}},grid:{color:c.grid}},y:{ticks:{color:c.txt,font:{size:11},callback:v=>sym()+v.toLocaleString()},grid:{color:c.grid}}}}};
+  if(t==='radar')return{type:'radar',data:{labels:lbs,datasets:[{label:'กรุงเทพฯ',data:bd,backgroundColor:c.bkk+'33',borderColor:c.bkk,borderWidth:2,pointBackgroundColor:c.bkk},{label:'เม็กซิโกซิตี้',data:cd,backgroundColor:c.cdmx+'33',borderColor:c.cdmx,borderWidth:2,pointBackgroundColor:c.cdmx}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:c.txt}}},scales:{r:{ticks:{color:c.txt,font:{size:10}},grid:{color:c.grid},pointLabels:{color:c.txt,font:{size:11}}}}}};
+  const isDk=t==='d-bkk';const data=isDk?bd:cd;const total=data.reduce((a,b)=>a+b,0);const clrs=isDk?['#01696f','#4f98a3','#2d7d83','#1a5e63','#7ab5bb','#9eccd0']:['#964219','#bb653b','#a54e28','#c87a52','#7a3614','#d99474'];
+  return{type:'doughnut',data:{labels:lbs,datasets:[{data,backgroundColor:clrs.map(x=>x+'dd'),borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:c.txt,font:{size:11}}},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${sym()}${ctx.raw.toLocaleString()} (${(ctx.raw/total*100).toFixed(1)}%)`}}}}};
+}
+
+function updateChart(){
+  const cfg=buildChart(chartType);
+  if(ci){ci.data=cfg.data;ci.options=cfg.options;ci.update('active')}
+  else{const ctx=document.getElementById('chart').getContext('2d');ci=new Chart(ctx,{type:cfg.type,data:cfg.data,options:cfg.options})}
+}
+function swChart(t,btn){if(chartType===t)return;document.querySelectorAll('.c-tab').forEach(b=>b.classList.remove('active'));btn.classList.add('active');if(ci){ci.destroy();ci=null}chartType=t;updateChart()}
+function setCur(c){cur=c;['thb','mxn','usd'].forEach(x=>document.getElementById('btn-'+x).classList.remove('active'));document.getElementById('btn-'+c.toLowerCase()).classList.add('active');calc()}
+function resetAll(){V=JSON.parse(JSON.stringify(DEFS));Object.keys(DEFS).forEach(k=>{['bkk','cdmx'].forEach(c=>{document.getElementById(`in-${k}-${c}`).value=DEFS[k][c];const sl=document.getElementById(`sl-${k}-${c}`);sl.value=DEFS[k][c];fillSlider(sl)})});document.getElementById('inc-bkk').value=50000;document.getElementById('inc-cdmx').value=70000;calc()}
+
+// Theme toggle
+(function(){
+  const t=document.querySelector('[data-theme-toggle]'),r=document.documentElement;
+  let d=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
+  r.setAttribute('data-theme',d);
+  function si(theme){t.innerHTML=theme==='dark'?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>':'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'}
+  si(d);t.addEventListener('click',()=>{d=d==='dark'?'light':'dark';r.setAttribute('data-theme',d);si(d);if(ci){ci.destroy();ci=null}updateChart()});
+})();
+
+initSliders();
+calc();
+</script>
+</body>
+</html>
