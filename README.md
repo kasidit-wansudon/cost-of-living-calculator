@@ -16,7 +16,7 @@ Open `index.html` in a browser.
 node --test
 ```
 
-The tests cover the money rules in `calc.js`: conversion, formatting, allowed ranges, comparison. Two more check that the dark theme settings are still in `index.html`; they do not open a browser.
+The tests cover the money rules in `calc.js`: conversion, formatting, allowed ranges, comparison. Three more check that the dark theme settings and the shorter radar scale for phones are still in `index.html`; they do not open a browser.
 
 ## Good to know
 
