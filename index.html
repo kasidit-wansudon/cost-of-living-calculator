@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cost of Living Calculator — Bangkok vs Mexico City</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='12' cy='18' r='9' fill='%2301696f'/%3E%3Ccircle cx='24' cy='18' r='9' fill='%23964219' opacity='.85'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
@@ -147,7 +148,7 @@ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2)}
 footer{text-align:center;padding-top:var(--space-6);border-top:1px solid var(--color-divider);font-size:var(--text-xs);color:var(--color-text-faint)}
 /* RESPONSIVE */
 @media(max-width:768px){.sum-grid{grid-template-columns:1fr}.main-grid{grid-template-columns:1fr}.ins-grid{grid-template-columns:1fr 1fr}.inc-grid{grid-template-columns:1fr}.hdr{gap:var(--space-3)}.card-amt{font-size:var(--text-lg)}}
-@media(max-width:480px){.ins-grid{grid-template-columns:1fr}.row-bars{display:none}}
+@media(max-width:480px){.ins-grid{grid-template-columns:1fr}.brk-tbl th:last-child,.brk-tbl td:last-child{display:none}.brk-panel{padding:var(--space-4)}.brk-tbl th,.brk-tbl td{padding-inline:var(--space-1)}.cbadge{white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -356,38 +357,40 @@ footer{text-align:center;padding-top:var(--space-6);border-top:1px solid var(--c
 <footer>ข้อมูลอ้างอิงจาก Numbeo & Expatistan · มี.ค. 2026 · 1 USD = 35.2 ฿ / 20.1 MXN</footer>
 </div>
 
+<script src="./calc.js"></script>
 <script>
-const FX={THB:35.2,MXN:20.1};
+const FX=Calc.FX;
 let cur='THB';
 const DEFS={rent:{bkk:21800,cdmx:35200},utils:{bkk:2300,cdmx:2800},food:{bkk:10300,cdmx:14800},transit:{bkk:2700,cdmx:3200},net:{bkk:665,cdmx:1160},fun:{bkk:5000,cdmx:7000}};
 const LABELS={'rent':'🏠 ค่าเช่า','utils':'💡 สาธารณูปโภค','food':'🍽 อาหาร','transit':'🚇 คมนาคม','net':'📱 อินเทอร์เน็ต','fun':'🎬 บันเทิง'};
 let V=JSON.parse(JSON.stringify(DEFS));
 let chartType='bar',ci=null;
 
-function conv(thb){if(cur==='THB')return thb;if(cur==='USD')return thb/FX.THB;return thb/FX.THB*FX.MXN}
+function conv(thb){return Calc.convert(thb,cur)}
 function sym(){return cur==='THB'?'฿':'$'}
 function sfx(){return cur==='THB'?'':' '+cur}
-function fmt(v,d=0){const n=conv(v);return sym()+n.toLocaleString('th-TH',{minimumFractionDigits:d,maximumFractionDigits:d})}
-function getTotal(c){return Object.values(V).reduce((s,x)=>s+(x[c]||0),0)}
+function fmt(v){return Calc.format(v,cur)}
+function getTotal(c){return Calc.total(V,c)}
+function badge(ch){return `<span class="cbadge">${ch?'▼ '+ch:'เท่ากัน'}</span>`}
 
 function fillSlider(el){const mn=+el.min,mx=+el.max,v=+el.value;el.style.setProperty('--pct',((v-mn)/(mx-mn)*100).toFixed(1)+'%')}
 function initSliders(){document.querySelectorAll('input[type=range]').forEach(fillSlider)}
 function fromSlider(cat,city,v){V[cat][city]=+v;document.getElementById(`in-${cat}-${city}`).value=v;fillSlider(document.getElementById(`sl-${cat}-${city}`));calc()}
-function fromInput(cat,city,v){const sl=document.getElementById(`sl-${cat}-${city}`);const c=Math.min(Math.max(+v||0,+sl.min),+sl.max);V[cat][city]=c;sl.value=c;fillSlider(sl);calc()}
+function fromInput(cat,city,v){const sl=document.getElementById(`sl-${cat}-${city}`);const c=Calc.clamp(v,+sl.min,+sl.max);V[cat][city]=c;sl.value=c;fillSlider(sl);calc()}
 
 function calc(){
   const tb=getTotal('bkk'),tc=getTotal('cdmx');
   const ib=+(document.getElementById('inc-bkk').value)||0,ic=+(document.getElementById('inc-cdmx').value)||0;
   const sb=ib-tb,sc=ic-tc;
-  const dif=Math.abs(tc-tb),cheap=tb<tc?'BKK':'CDMX',pct=((dif/Math.max(tb,tc))*100).toFixed(1);
+  const {cheaper:cheap,diff:dif,pct}=Calc.compare(tb,tc);
 
   document.getElementById('tot-bkk').textContent=fmt(tb);
   document.getElementById('tot-bkk-sub').textContent=`≈ $${(tb/FX.THB).toFixed(0)} USD`;
   document.getElementById('tot-cdmx').textContent=fmt(tc);
   document.getElementById('tot-cdmx-sub').textContent=`≈ $${(tc/FX.THB).toFixed(0)} USD`;
   document.getElementById('diff-amt').textContent=fmt(dif);
-  document.getElementById('diff-city').textContent=cheap==='BKK'?'กรุงเทพฯ ถูกกว่า':'เม็กซิโกซิตี้ ถูกกว่า';
-  document.getElementById('diff-pct').textContent=`~${pct}% ต่ำกว่า`;
+  document.getElementById('diff-city').textContent=cheap==='BKK'?'กรุงเทพฯ ถูกกว่า':cheap==='CDMX'?'เม็กซิโกซิตี้ ถูกกว่า':'ค่าใช้จ่ายเท่ากัน';
+  document.getElementById('diff-pct').textContent=cheap?`~${pct.toFixed(1)}% ต่ำกว่า`:'—';
 
   const bc=document.getElementById('chip-bkk'),cc=document.getElementById('chip-cdmx');
   bc.textContent=`เหลือ ${fmt(sb)}/เดือน`;bc.className='chip '+(sb>=0?'pos':'neg');
@@ -396,12 +399,12 @@ function calc(){
   // Breakdown
   const tbody=document.getElementById('brk-body');tbody.innerHTML='';
   Object.keys(V).forEach(k=>{
-    const b=V[k].bkk,c=V[k].cdmx,mx=Math.max(b,c),ch=b<=c?'BKK':'CDMX';
-    tbody.innerHTML+=`<tr><td>${LABELS[k]}</td><td class="bkk-col">${fmt(b)}</td><td class="cdmx-col">${fmt(c)}</td><td><span class="cbadge">▼ ${ch}</span></td><td><div class="row-bars"><div class="rbar"><div class="rbar-fill bkk" style="width:${(b/mx*100).toFixed(1)}%"></div></div><div class="rbar"><div class="rbar-fill cdmx" style="width:${(c/mx*100).toFixed(1)}%"></div></div></div></td></tr>`;
+    const b=V[k].bkk,c=V[k].cdmx,mx=Math.max(b,c),ch=Calc.compare(b,c).cheaper;
+    tbody.innerHTML+=`<tr><td>${LABELS[k]}</td><td class="bkk-col">${fmt(b)}</td><td class="cdmx-col">${fmt(c)}</td><td>${badge(ch)}</td><td><div class="row-bars"><div class="rbar"><div class="rbar-fill bkk" style="width:${Calc.share(b,mx).toFixed(1)}%"></div></div><div class="rbar"><div class="rbar-fill cdmx" style="width:${Calc.share(c,mx).toFixed(1)}%"></div></div></div></td></tr>`;
   });
   document.getElementById('tbl-bkk').textContent=fmt(tb);
   document.getElementById('tbl-cdmx').textContent=fmt(tc);
-  document.getElementById('tbl-winner').innerHTML=`<span class="cbadge">▼ ${cheap}</span>`;
+  document.getElementById('tbl-winner').innerHTML=badge(cheap);
 
   // Insights
   const sv=document.getElementById('sur-bkk');sv.textContent=fmt(sb);sv.style.color=sb>=0?'var(--color-success)':'var(--color-warning)';
@@ -442,6 +445,9 @@ function resetAll(){V=JSON.parse(JSON.stringify(DEFS));Object.keys(DEFS).forEach
   function si(theme){t.innerHTML=theme==='dark'?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>':'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'}
   si(d);t.addEventListener('click',()=>{d=d==='dark'?'light':'dark';r.setAttribute('data-theme',d);si(d);if(ci){ci.destroy();ci=null}updateChart()});
 })();
+
+// While typing, the sum uses the allowed range; on leaving the field it shows the value used
+document.querySelectorAll('.city-inp').forEach(el=>el.addEventListener('change',()=>{const [,cat,city]=el.id.split('-');el.value=V[cat][city]}));
 
 initSliders();
 calc();
