@@ -63,6 +63,8 @@ h1,h2,h3,h4{line-height:1.15;text-wrap:balance}
 .cur-btn.active{background:var(--color-surface-2);color:var(--color-text);box-shadow:var(--shadow-sm)}
 .theme-btn{width:36px;height:36px;border-radius:var(--radius-full);background:var(--color-surface);border:1px solid var(--color-border);display:grid;place-items:center;transition:background var(--transition)}
 .theme-btn:hover{background:var(--color-surface-dynamic)}
+.fx{width:100%;font-size:var(--text-xs);text-align:right;font-variant-numeric:tabular-nums}
+.fx a{color:inherit}
 /* SUMMARY CARDS */
 .sum-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:var(--space-4);margin-bottom:var(--space-8)}
 .sum-card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:var(--space-5) var(--space-6);box-shadow:var(--shadow-sm)}
@@ -148,7 +150,7 @@ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2)}
 /* FOOTER */
 footer{text-align:center;padding-top:var(--space-6);border-top:1px solid var(--color-divider);font-size:var(--text-xs);color:var(--color-text-faint)}
 /* RESPONSIVE */
-@media(max-width:768px){.sum-grid{grid-template-columns:1fr}.main-grid{grid-template-columns:1fr}.ins-grid{grid-template-columns:1fr 1fr}.inc-grid{grid-template-columns:1fr}.hdr{gap:var(--space-3)}.card-amt{font-size:var(--text-lg)}}
+@media(max-width:768px){.sum-grid{grid-template-columns:1fr}.main-grid{grid-template-columns:1fr}.ins-grid{grid-template-columns:1fr 1fr}.inc-grid{grid-template-columns:1fr}.hdr{gap:var(--space-3)}.fx{text-align:left}.card-amt{font-size:var(--text-lg)}}
 @media(max-width:480px){.ins-grid{grid-template-columns:1fr}.brk-tbl th:last-child,.brk-tbl td:last-child{display:none}.brk-panel{padding:var(--space-4)}.brk-tbl th,.brk-tbl td{padding-inline:var(--space-1)}.cbadge{white-space:nowrap}}
 </style>
 </head>
@@ -173,6 +175,7 @@ footer{text-align:center;padding-top:var(--space-6);border-top:1px solid var(--c
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
     </button>
   </div>
+  <p class="fx" id="fx"></p>
 </header>
 
 <div class="sum-grid">
@@ -355,7 +358,7 @@ footer{text-align:center;padding-top:var(--space-6);border-top:1px solid var(--c
   </div>
 </div>
 
-<footer>ข้อมูลอ้างอิงจาก Numbeo & Expatistan · มี.ค. 2026 · 1 USD = 35.2 ฿ / 20.1 MXN</footer>
+<footer>ข้อมูลอ้างอิงจาก Numbeo & Expatistan · มี.ค. 2026</footer>
 </div>
 
 <script src="./calc.js"></script>
@@ -430,6 +433,7 @@ function buildChart(t){
 }
 
 function updateChart(){
+  if(!window.Chart){document.querySelector('.chart-wrap').textContent='โหลดกราฟไม่ได้ ตัวเลขและตารางยังใช้ได้ตามปกติ';return}
   const cfg=buildChart(chartType);
   if(ci){ci.data=cfg.data;ci.options=cfg.options;ci.update('active')}
   else{const ctx=document.getElementById('chart').getContext('2d');ci=new Chart(ctx,{type:cfg.type,data:cfg.data,options:cfg.options})}
@@ -450,8 +454,21 @@ function resetAll(){V=JSON.parse(JSON.stringify(DEFS));Object.keys(DEFS).forEach
 // While typing, the sum uses the allowed range; on leaving the field it shows the value used
 document.querySelectorAll('.city-inp').forEach(el=>el.addEventListener('change',()=>{const [,cat,city]=el.id.split('-');el.value=V[cat][city]}));
 
+// The rate in use and its date; for a daily one also who gives it
+function showRate(){
+  const el=document.getElementById('fx');el.textContent=Calc.rateText();
+  if(FX.source){const a=document.createElement('a');a.href=FX.source.home;a.rel='noreferrer';a.textContent=FX.source.name;el.append(' จาก ',a)}
+}
+
 initSliders();
 calc();
+showRate();
+// The request is the same for every visitor: no cookies, no address of the page, no amounts
+Calc.loadRate(async url=>{
+  const res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(5000)});
+  if(!res.ok)throw new Error(res.status);
+  return res.json();
+}).then(changed=>{if(changed){showRate();calc()}});
 </script>
 </body>
 </html>
